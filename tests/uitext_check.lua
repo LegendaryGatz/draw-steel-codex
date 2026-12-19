@@ -317,32 +317,70 @@ end
 local function TableKeys(tsrc)
     --blank out nested brackets and strings so only depth-1 keys remain
     local out = {}
+    local keys = {}
     local depth = 0
     local i = 1
     local n = #tsrc
+    --the last non-space character emitted at depth 1, so a ["name"] key is only
+    --taken where a field starts (after "{", "," or ";"), not from t["name"] = 1
+    --inside a function body.
+    local lastSig = ","
     while i <= n do
         local c = string.sub(tsrc, i, i)
-        if c == '"' or c == "'" then
+        --a key written as ["name"] = (needed when the name is a Lua keyword, like
+        --["repeat"]); the bracket would otherwise be blanked out as nesting.
+        local bracketKey, afterKey = nil, nil
+        if c == "[" and depth == 1 and (lastSig == "," or lastSig == ";") then
+            local _
+            _, bracketKey, afterKey = string.match(tsrc, "^%[%s*([\"'])([%a_][%w_]*)%1%s*%]%s*=()[^=]", i)
+        end
+        if bracketKey ~= nil then
+            keys[bracketKey] = true
+            out[#out + 1] = " "
+            lastSig = "="
+            i = afterKey - 1
+        elseif c == "-" and string.sub(tsrc, i, i + 1) == "--" then
+            --comments are skipped, so a commented-out key is not counted as given
+            local eq = string.match(tsrc, "^%-%-%[(=*)%[", i)
+            local _, e
+            if eq ~= nil then
+                _, e = string.find(tsrc, "]" .. eq .. "]", i, true)
+            else
+                e = string.find(tsrc, "\n", i, true)
+            end
+            out[#out + 1] = " "
+            i = e or n
+        elseif c == "[" and string.match(tsrc, "^%[=*%[", i) then
+            --a long string [[...]] or [==[...]==]: skipped whole, like a quoted string
+            local eq = string.match(tsrc, "^%[(=*)%[", i)
+            local _, e = string.find(tsrc, "]" .. eq .. "]", i, true)
+            out[#out + 1] = " "
+            if depth == 1 then lastSig = "]" end
+            i = e or n
+        elseif c == '"' or c == "'" then
             local j = i + 1
             while j <= n and string.sub(tsrc, j, j) ~= c do
                 if string.sub(tsrc, j, j) == "\\" then j = j + 1 end
                 j = j + 1
             end
             out[#out + 1] = " "
+            if depth == 1 then lastSig = c end
             i = j
         elseif c == "{" or c == "(" or c == "[" then
             depth = depth + 1
             out[#out + 1] = (depth == 1) and "," or " "
+            lastSig = (depth == 1) and "," or lastSig
         elseif c == "}" or c == ")" or c == "]" then
             depth = depth - 1
             out[#out + 1] = (depth == 0) and "," or " "
+            if depth == 1 then lastSig = c end
         else
             out[#out + 1] = (depth == 1) and c or " "
+            if depth == 1 and not string.match(c, "%s") then lastSig = c end
         end
         i = i + 1
     end
     local flat = table.concat(out)
-    local keys = {}
     for k in string.gmatch(flat, "[,;]%s*([%a_][%w_]*)%s*=[^=]") do
         keys[k] = true
     end
