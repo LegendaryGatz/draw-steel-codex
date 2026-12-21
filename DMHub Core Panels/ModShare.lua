@@ -6435,7 +6435,11 @@ mod.shared.ShowDownloadShareDialog = function(options)
 					uninstallButton:SetClass("collapsed", false)
 					installButton:SetClass("collapsed", false)
 					installButton.text = "Update"
-					element.text = string.format("Version %s is installed", mod.installedVersion, mod.latestVersion)
+					if mod.latestVersion ~= nil then
+						element.text = string.format("Version %s is installed; the latest is %s", mod.installedVersion, mod.latestVersion)
+					else
+						element.text = string.format("Version %s is installed", mod.installedVersion)
+					end
 				else
 					installButton:SetClass("collapsed", true)
 					uninstallButton:SetClass("collapsed", false)

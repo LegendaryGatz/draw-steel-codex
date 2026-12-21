@@ -1154,7 +1154,7 @@ CharacterModifier.TypeInfo.power = {
                             description = description .. "\n"
                         end
 
-                        description = string.format("%s%s%d damage", description, cond(damage > 0, "+", ""), damage)
+                        description = string.format("%s%s%d%s damage", description, cond(damage > 0, "+", ""), damage, ActivatedAbility.DamageTypeSuffix(damageModifierType))
                         buffOrDebuff = buffOrDebuff + damage
                     end
                 end

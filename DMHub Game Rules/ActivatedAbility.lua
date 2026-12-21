@@ -5407,16 +5407,25 @@ function ActivatedAbility:AccumulateSavingThrowConsquences(behavior, casterToken
 	return consequences
 end
 
+--- The damage type as shown in text, with a leading space ("5" .. suffix .. " damage"),
+--- or "" when there is no type to name: nil, "" (older saves), "none" or "untyped".
+--- @param damageType any
+--- @return string
+function ActivatedAbility.DamageTypeSuffix(damageType)
+	if damageType == nil or damageType == "" or damageType == "none" or damageType == "untyped" then
+		return ""
+	end
+	return " " .. tostring(damageType)
+end
+
 function ActivatedAbility.DescribeSavingThrowConsquences(consequences)
 
 	local str = ""
 
 	if consequences.damage ~= nil then
 		for i,damage in ipairs(consequences.damage) do
-			str = string.format("%s%s%s", str, cond(str ~= "", ", ", ""), damage.amount, damage.damageType)
+			str = string.format("%s%s%s%s damage", str, cond(str ~= "", ", ", ""), damage.amount, ActivatedAbility.DamageTypeSuffix(damage.damageType))
 		end
-
-		str = string.format("%s damage", str)
 	end
 
 	if consequences.conditions ~= nil then
