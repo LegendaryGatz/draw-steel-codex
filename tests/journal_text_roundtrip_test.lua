@@ -39,7 +39,7 @@ dofile("DocumentSystem/TextStorage.lua")
 CustomDocument = RegisterGameType("CustomDocument")
 CustomDocument.textStorage = false
 loadSection("DocumentSystem/DocumentSystem.lua", "function CustomDocument.OnDeserialize(self)", "function CustomDocument:Render(")
-loadSection("DocumentSystem/DocumentSystem.lua", "local function NormalizeDocumentText", "--Default creation behaviour")
+loadSection("DocumentSystem/DocumentSystem.lua", "local function NormalizeDocumentText", "function CustomDocument:ShowCreateDialog(")
 
 MarkdownDocument = RegisterGameType("MarkdownDocument", "CustomDocument")
 loadSection("DocumentSystem/MarkdownDocument.lua", "function MarkdownDocument:MutateLine", "function MarkdownDocument:GetRollableTableFromTokens")
