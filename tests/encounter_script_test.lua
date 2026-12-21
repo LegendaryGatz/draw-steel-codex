@@ -3612,14 +3612,23 @@ end)()
     check(tightParse.beats[2].playIf ~= nil and tightParse.beats[1].playIf == nil, "a header right above the heading gates the journal's beat")
     check(not has(tightParse.warnings, "only works directly under"), "and is not called misplaced")
 
-    --a journal of beats linked from inside a section warns; a journal of
-    --montage entries linked into a beat (the builder's sub-documents) does not.
+    --a journal of beats linked from inside a section warns when the section's
+    --text carries on after the link; a journal of montage entries linked into
+    --a beat (the builder's sub-documents) does not.
     local inside = {
-        root = { id = "root", name = "Root", text = "# Narrative\n\n## The Camp\n\nSmoke.\n[Branch]\n" },
+        root = { id = "root", name = "Root", text = "# Narrative\n\n## The Camp\n\nSmoke.\n[Branch]\nThe fire dies down.\n" },
         Branch = { id = "b", name = "Branch", text = "# Montage\n\n## Opportunity: X\n\n### Look\n\n|Look: Reason (Search)\n|a\n|b\n|c\n" },
     }
     local insideParse = EncounterScript.ParseExpanded(EncounterScript.ExpandIncludes(inside.root, function(target) return inside[target] end), "root")
     check(has(insideParse.warnings, "This journal link is inside the section 'The Camp'"), "a journal of beats inside a section")
+    local lastInSection = {
+        root = { id = "root", name = "Root", text = "# Narrative\n\n## The Camp\n\nSmoke.\n[Branch]\n" },
+        Branch = inside.Branch,
+    }
+    local lastParse = EncounterScript.ParseExpanded(EncounterScript.ExpandIncludes(lastInSection.root, function(target) return lastInSection[target] end), "root")
+    check(#lastParse.beats == 2 and lastParse.beats[2].kind == "montage" and lastParse.beats[2].name == "Branch",
+        "the linked journal's montage follows the narrative")
+    check(not has(lastParse.warnings, "This journal link"), "a journal of beats last in a section is fine")
     local entries = {
         root = { id = "root", name = "Root", text = "# Montage\n\n## Opportunity: X\n\n[Entry]\n" },
         Entry = { id = "e", name = "Entry", text = "### Look\n\n|Look: Reason (Search)\n|a\n|b\n|c\n" },
@@ -3693,7 +3702,9 @@ end)()
     local parleyExits = EncounterScript.BeatExits(example, PARLEY)
     check(#parleyExits.gotos == 2 and not parleyExits.falls, "the parley: a deal to Conclusion, else The Fight")
     local walk = EncounterScript.BeatPaths(example)
-    check(#walk.paths == 3 and not walk.truncated and #walk.loops == 0, "three paths: " .. #walk.paths)
+    --BeatPaths no longer lists loops (a0c23728): a loop is a "goes back" error, and
+    --this example has none (#example.errors == 0 above).
+    check(#walk.paths == 3 and not walk.truncated, "three paths: " .. #walk.paths)
     local described = {}
     for _, path in ipairs(walk.paths) do
         described[EncounterScript.DescribeBeatPath(example, path) .. " | " .. path.ending] = path

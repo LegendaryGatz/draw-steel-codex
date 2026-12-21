@@ -166,6 +166,8 @@ local moveAi = setmetatable({}, {__index=MonsterAI})
 function moveAi:GetMovementToken() return mino end
 function moveAi:MovementTokenIsAtLoc(_, dest) return mino.loc.str == dest.str end
 function moveAi:LogDecision(event) logged[#logged+1] = event end
+--No enemy threatens an opportunity attack, so the walk keeps its plain options.
+function moveAi:OpportunityAttackMoveOptions(_, _, options) return options end
 function MonsterAI.TokenLogName() return "mino" end
 function MonsterAI.LocLogName(l) return l and l.str end
 function mino:Move() error("Move must not be called for the square the creature stands on") end

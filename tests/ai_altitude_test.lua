@@ -17,6 +17,11 @@ function MonsterAI:PlanningMemo() return {filters = {}, lineOfSight = {}, charge
 function MonsterAI:CasualTargetEdges() return 0, nil end
 function MonsterAI:DeadlyTargetEdges() return 0, nil end
 dmhub = {unitsPerSquare = 1}
+--No fixture creature ignores line of effect; set through rawset so LuaLS does
+--not take this stub for another definition of the real global.
+rawset(_G, "RuleUtils", {IgnoresLineOfEffectTo = function() return false end})
+--The real Hero AI defaults: no hero is AI-played, so a player's hero is human-played.
+assert(load(section("function MonsterAI.IsAIHero(", "local WAITING_DOC")))()
 assert(load(section("function MonsterAI.TargetDistance", "function MonsterAI:MovementTokenIsAtLoc")))()
 assert(load(section("function MonsterAI.StrikeChargeRange", "function MonsterAI:FindSquadMemberStrikeOptions")))()
 -- Run the actual cast preflight, stopping before presentation and resource spending.
@@ -99,6 +104,8 @@ assert(ai:ExecuteAbility(goblin, ability, {{token = pixie}}, {targetArea = {}, t
 --TokenLeftMap is a file local defined at the top, so load it in the same chunk as HandlePrompt.
 assert(load(section("local function TokenLeftMap", "---@class MonsterAI: GameType")
     .. section("function MonsterAI.PromptBelongsToLocalHero", "--AI actions yield")))()
+--The monster prompt fallback (tests/ai_monster_fallback_test.lua) is off here.
+MonsterAI.UsesMonsterPromptFallback = function() return false end
 local controllers = {}
 TokenPromptControllerId = function(t) return controllers[t] end
 function goblin.properties:try_get(_, default) return default end

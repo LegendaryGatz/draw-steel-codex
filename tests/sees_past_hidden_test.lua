@@ -4,6 +4,9 @@
 dmhub = {GetModLoading = function() return {} end, unitsPerSquare = 5}
 CreatureFilter = {Register = function() end}
 GameSystem = {RegisterGoblinScriptField = function() end}
+--No creature here has the "Hidden From Some Creatures" effect: each is plainly Hidden.
+--Set through rawset so LuaLS does not take this stub for the real GetTableCached.
+rawset(_G, "GetTableCached", function() return {} end)
 dofile("Draw Steel Core Rules/DSRuleUtils.lua")
 
 local checks = 0
@@ -15,6 +18,8 @@ local function makeToken(x, altitude, attrs, tileSize)
     local token = {valid = true, x = x, altitude = altitude or 0, tileSize = tileSize or 1}
     token.properties = {attrs = attrs or {}}
     function token.properties:CalculateNamedCustomAttribute(name) return self.attrs[name] or 0 end
+    function token.properties:try_get(k, default) if self[k] == nil then return default end return self[k] end
+    function token.properties:ActiveOngoingEffects() return {} end
     function token:Distance(other) return math.abs(self.x - other.x) * dmhub.unitsPerSquare end
     return token
 end

@@ -23,9 +23,14 @@ MonsterAI.CameraFixesOn = function() return false end
 MonsterAI.BeatPreviewsOn = function() return false end
 --No hero takes the turn mid-move in these tests.
 MonsterAI.TurnTakenBeforeMove = function() return false end
---Hero AI hooks (MonsterAI.lua defaults): no AI-played heroes here.
+--Hero AI hooks: no AI-played heroes here. The rest are the real monster defaults
+--(AdjustMoveScore, AvoidsMainAction, KeepsPositionAfterActing, ...) that Hero AI replaces.
 MonsterAI.IsAIHero = function() return false end
-MonsterAI.KeepsPositionAfterActing = function() return false end
+assert(load(section("function MonsterAI:AdjustMoveScore(", "function MonsterAI:FindSynthesizedTargetPlan(")))()
+--Casual and Deadly Mode are off: no score is changed to spare or finish a hero.
+MonsterAI.CasualMoveScore = function(_, token, abilities, scoringInfo) return scoringInfo end
+MonsterAI.DeadlyMoveScore = function(_, token, abilities, scoringInfo) return scoringInfo end
+MonsterAI.DeadlyMayRaise = function() return false end
 function RunYieldingFunction(fn)
     local ok, err = pcall(fn)
     if not ok then return false, err end
@@ -143,7 +148,7 @@ MonsterAI.Holds = function() return false end
 MonsterAI.OpportunityAttackers = function() return nil end
 MonsterAI.OpportunityAttackThreat = function() return nil end
 local actor = {valid = true, properties = {minion = false, monster_type = "Test",
-    has_key = function() return true end}}
+    has_key = function() return true end, try_get = try_get}}
 local selector = setmetatable({token = actor, abilities = {}, moves = {}, try_get = try_get}, {__index = MonsterAI})
 function selector:GetClaimedAbilityNames() return {} end
 function selector:FindBestSynthesizedAbilityMove() return nil end
@@ -208,7 +213,6 @@ actor.properties.GetActivatedAbilities = nil
 print("AI advance selection priority tests passed")
 
 -- Score weights (aiScoreWeights on the monster) multiply each move's score.
-actor.properties.try_get = try_get
 selector.attacked = false
 selector.moves.other = {id = "other", score = function() return {score = 0.5} end,
     execute = function() selector.usedOther = true end}
@@ -233,7 +237,6 @@ selector.moves.fallback = nil
 selector.usedFallback = false
 selector.moves.strike.score = function() return {score = 0.2} end
 actor.properties.aiScoreWeights = nil
-actor.properties.try_get = nil
 print("AI score weight tests passed")
 
 -- Band callbacks historically discard ExecuteAbility's false return. The

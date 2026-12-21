@@ -37,6 +37,8 @@ function MonsterAIStub:WaitForAbilityIdle() return true end
 function MonsterAIStub:WaitForActivityReactions(id) return true, id end
 stub("MonsterAI", MonsterAIStub)
 stub("mod", {})
+--No start-of-turn cast is still running, so the wait ends with the prompts.
+stub("ActivatedAbility", {coroutineStorage = {}})
 
 local answered = {}
 function MonsterAIStub:HandleAvailableTrigger(token, trigger)
@@ -46,8 +48,15 @@ function MonsterAIStub:HandleAvailableTrigger(token, trigger)
     return true
 end
 
+--Trigger cards are game types: try_get reads a field or its default.
+local TriggerCard = {__index = {try_get = function(self, k, default)
+    local v = rawget(self, k)
+    if v == nil then return default end
+    return v
+end}}
 local function makeToken(charid, opts)
     local triggers = opts.triggers or {}
+    for _,trigger in pairs(triggers) do setmetatable(trigger, TriggerCard) end
     local props = {minion = opts.minion or false, minionDead = false, dead = opts.dead or false}
     function props:IsDead() return self.dead end
     function props:GetAvailableTriggers() return triggers end
@@ -71,6 +80,9 @@ local corpse = makeToken("corpse", {dead = true, triggers = {
 }})
 stub("dmhub", {allTokens = {monster, minion, hero, corpse}, Time = function() return now end})
 
+--The real Hero AI defaults: no hero is AI-played, so the player's hero is human-played.
+assert(load(section("Monster AI/MonsterAI.lua",
+    "function MonsterAI.IsAIHero(", "local WAITING_DOC")))()
 assert(load(section("Monster AI/MonsterAI.lua",
     "function MonsterAI:AnswerMinionTriggersDuringWait", "function MonsterAI:WaitForActivityReactionsUnguarded")))()
 assert(load(section("Monster AI/MonsterAI.lua",

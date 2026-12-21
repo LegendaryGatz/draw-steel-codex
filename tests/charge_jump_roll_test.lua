@@ -1,9 +1,10 @@
---Run from C:/dev/dmhub with dependencies/lua/bin/lua.exe draw-steel-codex/tests/charge_jump_roll_test.lua.
+--Run from the codex root with ../dependencies/lua/bin/lua.exe tests/charge_jump_roll_test.lua.
 --Exercise the real charge executor and Jump dialog flow with deterministic engine/UI stand-ins.
 dmhub = {GetModLoading = function() return {} end, unitsPerSquare = 5}
 --AbilityJump registers its hop animation when it loads.
 dmhub.tokenAnimations = {RegisterTeleport = function() end}
-ActivatedAbility = {RegisterType = function() end}
+ActivatedAbility = {RegisterType = function() end,
+    try_get = function(self, k, default) if rawget(self, k) == nil then return default end return rawget(self, k) end}
 ActivatedAbilityBehavior = {}
 function RegisterGameType(name)
     local t = {typeName = name}
@@ -18,12 +19,18 @@ function cond(v, a, b) if v then return a end return b end
 function ExecuteGoblinScript(s, lookup)
     return (tonumber(s:match("^(%d) %+")) or 0) + lookup[s:find("Height") and "height" or "distance"]
 end
-dofile("draw-steel-codex/Draw Steel Ability Behaviors/AbilityJump.lua")
-dofile("draw-steel-codex/DMHub Game Rules/AbilityRelocateCreature.lua")
+dofile("Draw Steel Ability Behaviors/AbilityJump.lua")
+--The file registers its Block Editor block on load; the editor is not under test.
+--Set through rawset so LuaLS does not take this stub for the real Block.
+rawset(_G, "Block", {RegisterBehaviorBlock = function() end, WordedOptions = function() return function() return {} end end})
+dofile("DMHub Game Rules/AbilityRelocateCreature.lua")
 --The real RuleUtils.SeesPastHidden decides the hidden cases below; these are all it needs to load.
 CreatureFilter = {Register = function() end}
 GameSystem = {RegisterGoblinScriptField = function() end}
-dofile("draw-steel-codex/Draw Steel Core Rules/DSRuleUtils.lua")
+rawset(_G, "GetTableCached", function() return {} end)
+--Nothing here refuses to be repositioned.
+rawset(_G, "creature", {RefuseReposition = function() return false end})
+dofile("Draw Steel Core Rules/DSRuleUtils.lua")
 local checks = 0
 local function check(v, name) assert(v, name); checks = checks + 1 end
 local function loc(x)
@@ -115,6 +122,9 @@ end
 local enemyProperties = {hidden = false}
 function enemyProperties:HasNamedCondition(name) return name == "Hidden" and self.hidden end
 function enemyProperties:CalculateNamedCustomAttribute() return 0 end
+--Plainly Hidden: no "Hidden From Some Creatures" effect.
+function enemyProperties:try_get(k, default) if self[k] == nil then return default end return self[k] end
+function enemyProperties:ActiveOngoingEffects() return {} end
 dmhub.allTokens = {{id = "enemy", valid = true, loc = loc(6), altitude = 0, properties = enemyProperties}}
 CharacterPanel = {
     AcquireAbilityRollDialog = function(_, rolledAbility)
@@ -225,7 +235,8 @@ local purgeDouble = {
 charge.behaviors = {purgeDouble --[[@as ActivatedAbilityBehavior]]}
 local relocation = ActivatedAbilityRelocateCreatureBehavior.new{movementType = "move"}
 local function cast()
-    local result = {symbols = {cast = {spacesMoved = 0, opportunityAttacksTriggered = 0}}}
+    local result = {symbols = {cast = {spacesMoved = 0, opportunityAttacksTriggered = 0,
+        EnsureGuid = function() return "cast-guid" end}}}
     relocation:Cast(charge, tok, {{loc = loc(7)}}, result)
     return result
 end

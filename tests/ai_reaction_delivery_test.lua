@@ -1,4 +1,4 @@
---Run from C:/dev/dmhub: dependencies/lua/bin/lua.exe draw-steel-codex/tests/ai_reaction_delivery_test.lua
+--Run from the codex root with ../dependencies/lua/bin/lua.exe tests/ai_reaction_delivery_test.lua
 --Exercise the production protocol with independent host/player snapshots and
 --a controllable transport. The scalar codec stands in for the engine's JSON API.
 --Snapshots cross the transport the way the server stores them: a
@@ -62,8 +62,9 @@ function creature:try_get(k, default) local v=rawget(self,k); if v == nil then r
 function creature:get_or_add(k, default) local v=rawget(self,k); if v == nil then self[k]=default; return default end; return v end
 local function source(path, first, last)
     --AIReactionTestSources is injected only by the isolated engine harness, like AIReactionTestJSON.
+    --It may key a file by its path from the codex root or from the folder above it.
     ---@diagnostic disable-next-line: undefined-global
-    local s=AIReactionTestSources and AIReactionTestSources[path]
+    local s=AIReactionTestSources and (AIReactionTestSources[path] or AIReactionTestSources["draw-steel-codex/" .. path])
     if s == nil then local f=assert(io.open(path)); s=f:read("*a"); f:close() end
     local start=assert(s:find(first,1,true)); local finish=assert(s:find(last,start+#first,true))
     return s:sub(start,finish-1)
@@ -72,9 +73,9 @@ end
 --Utils.ResolveGoblinScriptObject; without it every info field is dropped.
 --Set through rawset so LuaLS does not take this stub for the real Utils.
 rawset(_G, "Utils", {})
-assert(load(source("draw-steel-codex/DMHub Utils/Utils.lua",
+assert(load(source("DMHub Utils/Utils.lua",
     "Utils.ResolveGoblinScriptObject = function(obj)", "function string.replace_insensitive")))()
-local rules="draw-steel-codex/DMHub Game Rules/Creature.lua"
+local rules="DMHub Game Rules/Creature.lua"
 assert(load(source(rules,"local g_aiActivityReactionExpirySeconds =", "function creature:TriggeredAbilityEnabled")))()
 assert(load("local g_aiActivityReactionExpirySeconds = 600\nlocal g_aiReactionDeliverySeconds = 15\n" ..
     source(rules,"function creature:BeginPendingAIActivityReaction", "--How long a trigger prompt stays available")))()
@@ -234,7 +235,7 @@ MonsterAI.ClearWaiting=function() end
 --The wait runs inside the AI's yielding error boundary, which is not loaded here.
 MonsterAI.RunYieldingFunction=function(_, fn) return pcall(fn) end
 dmhub.allTokens={host.token}
-local aiSource="draw-steel-codex/Monster AI/MonsterAI.lua"
+local aiSource="Monster AI/MonsterAI.lua"
 --The AI profiler's file locals are no-ops here.
 local function profNoop() end
 ProfBegin, ProfEnd, ProfCount, ProfPhaseBegin, ProfPhaseEnd, ProfRequestReport = profNoop, profNoop, profNoop, profNoop, profNoop, profNoop

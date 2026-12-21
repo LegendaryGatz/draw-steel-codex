@@ -1,4 +1,4 @@
---Run from C:/dev/dmhub: dependencies/lua/bin/lua.exe draw-steel-codex/tests/trigger_invoke_ai_hold_test.lua
+--Run from the codex root with ../dependencies/lua/bin/lua.exe tests/trigger_invoke_ai_hold_test.lua
 --2026-11-16 playtest N3 (report 6BP3KFZ6) and N5. Runs slices of the real source
 --against stubs:
 --  * TriggeredAbility:HasInvokeBehavior, which decides when a mandatory trigger
@@ -30,9 +30,9 @@ end
 local function stub(name, value) rawset(_G, name, value) end
 local function put(t, k, v) rawset(t, k, v) end
 
-local triggeredPath = "draw-steel-codex/DMHub Game Rules/TriggeredAbility.lua"
-local invokePath = "draw-steel-codex/DMHub Game Rules/AbilityInvokeAbility.lua"
-local creaturePath = "draw-steel-codex/Draw Steel Core Rules/MCDMCreature.lua"
+local triggeredPath = "DMHub Game Rules/TriggeredAbility.lua"
+local invokePath = "DMHub Game Rules/AbilityInvokeAbility.lua"
+local creaturePath = "Draw Steel Core Rules/MCDMCreature.lua"
 
 put(table, "shallow_copy", function(t)
     local r = {}
@@ -77,7 +77,7 @@ check(not trig({}):HasInvokeBehavior(), "a trigger with no behaviors does not")
 
 ----------------------------------------------------------------------------
 --CompleteAIReactionFromOptions
-local completeSrc = source(triggeredPath, "local function CompleteAIReactionFromOptions(", "--A trigger fired by a DispatchEventAndWait event")
+local completeSrc = source(triggeredPath, "local function CompleteAIReactionFromOptions(", "local function AckEventWaitFromSymbols(")
 local CompleteAIReactionFromOptions = assert(load(completeSrc .. "\nreturn CompleteAIReactionFromOptions"))()
 
 local function makeToken()

@@ -146,16 +146,24 @@ end
 
 -- Exercise sniper positioning through the real squad option and assignment code.
 assert(load(section("function MonsterAI:FindSquadMemberStrikeOptions", "function MonsterAI:ExecuteSquadStrike")))()
+--No enemy threatens an opportunity attack.
+function MonsterAI:OpportunityAttackThreat() return nil end
 local sniperTactic
 function MonsterAI:RegisterTactic(tactic) sniperTactic = tactic end
 function MonsterAI:RegisterMaliceAbility() end
---The module also registers Goblin Underboss moves; they are not under test here.
+--The module also registers other goblins' moves, prompts, triggers and villain
+--actions; they are not under test here.
 function MonsterAI:RegisterMove() end
+function MonsterAI:RegisterPrompt() end
+function MonsterAI:RegisterTrigger() end
+function MonsterAI:RegisterVillainAction() end
 dmhub = {GetModLoading = function() return {} end}
 --stub, not plain assignment: LuaLS would read an assignment as a new type for the real global.
 local function stub(name, value) rawset(_G, name, value) end
 --The module chains creature:DispatchEvent for goblin trap speech.
 stub("creature", {DispatchEvent = noop})
+--No fixture creature ignores line of effect.
+stub("RuleUtils", {IgnoresLineOfEffectTo = function() return false end})
 dofile("Monster AI/MonsterAIGoblins.lua")
 
 local function sniperFixture(count, stationaryTargets)

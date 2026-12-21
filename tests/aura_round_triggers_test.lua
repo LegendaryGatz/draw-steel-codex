@@ -13,6 +13,10 @@ dmhub = {
     LookupToken = function(c) return c.token end,
 }
 GameHud = {instance = {tokenInfo = {initiativeQueue = {GetTurnId = function() return turnId end}}}}
+--The engine's trim (Definitions/lua-core.lua). Set through stub(), as other tests
+--do, so LuaLS does not merge this function into the real trim's type.
+local function stub(name, value) rawset(_G, name, value) end
+stub("trim", function(s) return (string.gsub(s, "^%s*(.-)%s*$", "%1")) end)
 assert(load(source:sub(first, last - 1), "@Creature-aura-methods"))()
 
 local function subject()
@@ -37,7 +41,11 @@ local function area(id, triggers)
     end
     function aura:CreaturePassesFilter() return true end
     function aura:GetSimplePowerRollTrigger() return nil end
+    function aura:GetSimpleEntryEffectTrigger() return nil end
     local info = {auraInstance = {guid = id, aura = aura}, counts = {}}
+    --These auras hold no creature and have no release condition.
+    function info.auraInstance:HoldReleased() return false end
+    function info.auraInstance:ReleaseCondition() return nil end
     function info.auraInstance:FireTriggeredAbility(ability, c)
         local key = ability.event
         info.counts[key] = (info.counts[key] or 0) + 1

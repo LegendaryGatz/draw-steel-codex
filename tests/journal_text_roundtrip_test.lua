@@ -38,7 +38,7 @@ dofile("DocumentSystem/TextStorage.lua")
 
 CustomDocument = RegisterGameType("CustomDocument")
 CustomDocument.textStorage = false
-loadSection("DocumentSystem/DocumentSystem.lua", "function CustomDocument.OnDeserialize(self)", "function CustomDocument:Render()")
+loadSection("DocumentSystem/DocumentSystem.lua", "function CustomDocument.OnDeserialize(self)", "function CustomDocument:Render(")
 loadSection("DocumentSystem/DocumentSystem.lua", "local function NormalizeDocumentText", "--Default creation behaviour")
 
 MarkdownDocument = RegisterGameType("MarkdownDocument", "CustomDocument")

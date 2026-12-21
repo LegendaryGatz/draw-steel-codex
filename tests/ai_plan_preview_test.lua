@@ -56,6 +56,14 @@ local hector = token("Hector", 9)
 local ai = setmetatable({}, {__index = MonsterAI})
 function ai:GetMovementToken(t) return t end
 function ai:MovementTokenIsAtLoc(t, l) return t.loc.str == l.str end
+--Every plan here is cast from where the creature stands, so it needs no theoretical move.
+function ai:ExecuteWithTheoreticalMovementLoc(t, l, fn)
+    assert(l.str == t.loc.str, "a plan here is cast from where the creature stands")
+    return fn()
+end
+--A strike is legal when the target is within the variation's range, measured from
+--where the creature stands (every plan here is cast in place).
+function ai:StrikePairIsLegal(variation, actor, target) return math.abs(target.loc.x - actor.loc.x) <= variation.range end
 function ai:TargetDistanceFromLoc(_, target, from) return math.abs(target.loc.x - from.x) end
 function ai:BuildPlanArea() return nil end
 --the old guess, which picked a different target from the move's own plan.

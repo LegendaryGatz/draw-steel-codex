@@ -35,6 +35,7 @@ assert(load(tokenLeftMap .. section("--Behavior modules ---", "--- /testai suppo
 assert(load(section("--- How many opportunity attacks a move ending at loc provokes: the engine's", "--- The enemies who could make an opportunity attack")))()
 assert(load(section("--- Choose a move for a creature avoiding opportunity attacks.", "function MonsterAI:CalculateMovementPaths")))()
 MonsterAI.opportunityAttackPenalty = 0.8
+assert(load(section("function MonsterAI.OpportunityAttackPenaltyFor(", "--What each provoked attack weighs against movement")))()
 
 --- behavior modules -------------------------------------------------------
 local function Token(monsterType, similarTo)

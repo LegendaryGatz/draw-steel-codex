@@ -145,6 +145,9 @@ MonsterAI.InDirectiveZone = function() return false end
 MonsterAI.TurnTakenBeforeMove = function() return false end
 --not Dazed: plans with its full movement.
 MonsterAI.MovingCostsMainAction = function() return false end
+--The real monster defaults for the hooks Hero AI replaces (KeepsPositionAfterActing):
+--the mover is a monster, so it may still advance.
+assert(load(section("function MonsterAI:AdjustMoveScore(", "function MonsterAI:FindSynthesizedTargetPlan(")))()
 mover.properties.minion = false
 mover.properties.monster_type = "Goblin Assassin"
 mover.properties.has_key = function() return true end

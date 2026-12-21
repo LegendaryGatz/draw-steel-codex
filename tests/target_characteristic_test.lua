@@ -33,19 +33,29 @@ dmhub={GenerateGuid=function() return 'guid' end, LookupToken=function() return 
 local shown
 GameHud={instance={rollDialog={data={ShowDialog=function(o) shown=o; return o end}}}}
 RollUtils={SortedDice=function() return {10,9} end}
+--No roll here was a hero token reroll; rawset so LuaLS keeps the real CharacterResource.
+rawset(_G, "CharacterResource", {RollUsedHeroTokenReroll=function() return false end})
 function DiceResultToTier(r) return r.total>=17 and 3 or (r.total>=12 and 2 or 1) end
 ActivatedAbilityPowerRollBehavior.GetPowerTablePopulateCustom=function() return function() end end
 local start = assert(source:find('RollCheck.RegisterCustom{\n    id = "resistance_power_roll"',1,true))
 local stop = assert(source:find('RollCheck.RegisterCustom{\n    id = "power_roll_custom"',start,true))
-assert(load(source:sub(start,stop-1), 'target test implementation'))()
+--CommitToPayingPowerRoll is a file local, so it loads in the same chunk. This cast
+--has no conditional discount, so it pays the cost as written.
+RollUtils.ChargeFullCostIfDiscountUnused=function() return nil end
+ActivatedAbility.PaymentCostOptions=function() return {} end
+local payStart = assert(source:find('local function CommitToPayingPowerRoll(',1,true))
+local payStop = assert(source:find('--How each roll requirement reads',payStart,true))
+assert(load(source:sub(payStart,payStop-1) .. source:sub(start,stop-1), 'target test implementation'))()
 local request
+local payments=0
 local commands={}
 local ability={name='Snaring Line',
     RequireSavingThrowsCo=function(_,_,_,_,o)
         request=o
         return {info={tokens={hero={result=8,naturalRoll=8,tier=3},other={result=15,naturalRoll=15,tier=1}}}}
     end,
-    CommitToPaying=function() end,
+    GetCost=function() return {} end,
+    CommitToPaying=function() payments=payments+1 end,
 }
 local behavior=obj{isTest=true, resistanceAttr='agl', tiers={'8 damage; restrained (EoT)','6 damage; slowed (EoT)','No effect'}}
 setmetatable(behavior,{__index=ActivatedAbilityPowerRollBehavior})
@@ -54,6 +64,7 @@ local options={symbols={cast={SetTierResult=function() end}}}
 local targets={{token=roller},{token={charid='other'}}}
 behavior:CastResistance(ability,{},targets,options)
 assert(request.id=='target_test_power_roll' and request.rollType=='test_power_roll')
+assert(payments==1, 'the test pays its cost once: '..payments)
 assert(commands.hero=='No effect' and commands.other=='8 damage; restrained (EoT)', 'forwarded test tiers must win')
 local check={info=request.info,options=request.dc_options}
 check.CustomInfo=function() return RollCheck.customChecks[request.id] end
@@ -71,5 +82,6 @@ assert(events[1][2].ability.isTest and events[1][2].highroll==10)
 behavior.isTest=false
 behavior:CastResistance(ability,{},targets,options)
 assert(request.id=='resistance_power_roll' and request.rollType=='resistance_power_roll')
+assert(payments==2, 'the resistance roll pays its cost once too: '..payments)
 assert(commands.hero=='8 damage; restrained (EoT)' and commands.other=='6 damage; slowed (EoT)', 'resistance must keep legacy tiers')
 print('PASS target tests: request, Agility context, forwarded tiers, dialog roller, completion event, legacy resistance')

@@ -18,6 +18,9 @@ local function check(value, message) assert(value, message); checks = checks + 1
 --A fake clock: the driver advances it by whatever delay the AI yields.
 local clock = 0
 dmhub = {unitsPerSquare = 1, Time = function() return clock end}
+--No fixture creature ignores line of effect; set through rawset so LuaLS does
+--not take this stub for another definition of the real global.
+rawset(_G, "RuleUtils", {IgnoresLineOfEffectTo = function() return false end})
 local function drive(fn)
     local co = coroutine.create(fn)
     while coroutine.status(co) ~= "dead" do

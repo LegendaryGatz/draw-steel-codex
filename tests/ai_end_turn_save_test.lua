@@ -87,7 +87,7 @@ ActivatedAbilityInvokeAbilityBehavior = {ExecuteInvoke = function(_, ability)
 end}
 local invokePath = "DMHub Game Rules/AbilityInvokeAbility.lua"
 assert(load(section(invokePath, "function AbilityInvocation:Invoke()", "--Post a prompt card")))()
-assert(load(section(invokePath, "function AbilityInvocation.PromptStandardAbility(args)")))()
+assert(load(section(invokePath, "function AbilityInvocation.PromptStandardAbility(args)", "local function InvokeType(")))()
 --Typed invocation instances dispatch the production Invoke method.
 AbilityInvocation.new = function(t) t = typed(t); t.Invoke = AbilityInvocation.Invoke; return t end
 local findPending = assert(load(section("Monster AI/MonsterAIPanel.lua",
@@ -179,8 +179,10 @@ props.pendingAIActivityReactions.legacy = nil
 local isHost, ages = false, {}
 stub("IsDMOrPlayerHost", function() return isHost end)
 stub("EventTimestampAge", function(t) return ages[t] end)
+--StuckReactionSkip calls TokenLeftMap, a file local at the top of MonsterAI.lua.
 local stuckSaveSkip, mayDismiss, dismissPrompt = assert(load(section("Monster AI/MonsterAI.lua",
-    "local STUCK_SAVE_SKIP_SECONDS", "--The banner buttons (see")
+    "local function TokenLeftMap", "---@class MonsterAI: GameType") .. "\n"
+    .. section("Monster AI/MonsterAI.lua", "local STUCK_SAVE_SKIP_SECONDS", "--The banner buttons (see")
     .. "\nreturn StuckReactionSkip, MayDismissWaitedPrompt, DismissWaitedPrompt"))()
 props.pendingAIActivityReactions.stuck = {activityId = "end-turn-save", state = "resolving", resolvingSince = "t"}
 local doc = {data = {key = "save", charid = "hero", triggerid = "stuck"}}
@@ -289,6 +291,8 @@ local turns = 0
 local process = {}
 MonsterAI.ClearWaiting = noop
 MonsterAI.SetWaiting = noop
+--dev:aicamera off: the loop frames no camera shot.
+MonsterAI.CameraFixesOn = function() return false end
 --The AI profiler is a no-op here.
 MonsterAI.ProfBegin, MonsterAI.ProfEnd, MonsterAI.ProfPhaseBegin, MonsterAI.ProfPhaseEnd = noop, noop, noop, noop
 MonsterAI.new = function(...)
@@ -301,10 +305,20 @@ queue.CurrentInitiativeId = function() return "monster" end
 queue.EntriesUnmoved = function() return {} end
 queue.IsEntryPlayer = function(_, id) return id == "hero" end
 dmhub.initiativeQueue = queue
+--The real Hero AI defaults: no hero is AI-played, so the player's hero is human-played.
+assert(load(section("Monster AI/MonsterAI.lua",
+    "function MonsterAI.IsAIHero(", "local WAITING_DOC")))()
+--No live encounter is attached to the queue, so its outcome is never decided.
+assert(load(section("Monster AI/MonsterAI.lua",
+    "function MonsterAI.EncounterOutcomeDecided()", "function MonsterAI:StopForOutcome()")))()
 assert(load(section("Monster AI/MonsterAIPanel.lua",
     "function MonsterAI.PlayersSideGone", "--Runs as a DockablePanel background process")))()
-local runThread = assert(load(section("Monster AI/MonsterAIPanel.lua",
-    "local function MonsterAIThread(process)", "--Programmatic start/stop") .. "\nreturn MonsterAIThread"))()
+--The loop calls HeldForTip, a file local of MonsterAIPanel.lua; no tip is loaded here.
+local runThread, heldForTip = assert(load(section("Monster AI/MonsterAIPanel.lua",
+    "local function HeldForTip()", "local function FindPendingPlayerSave(") .. "\n"
+    .. section("Monster AI/MonsterAIPanel.lua",
+    "local function MonsterAIThread(process)", "--Programmatic start/stop") .. "\nreturn MonsterAIThread, HeldForTip"))()
+assert(heldForTip() == nil, "no tip holds the turn, so only the save can")
 props.pendingAIActivityReactions.remote = {activityId = "end-turn-save", state = "resolving"}
 local thread = coroutine.create(function() runThread(process) end)
 assert(coroutine.resume(thread))
